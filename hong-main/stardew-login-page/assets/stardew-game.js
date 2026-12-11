@@ -271,12 +271,31 @@
       if (isActive("ranch")) renderRanch();
     }
 
-    /* ---------- 四季 / 钓期 ---------- */
+    /* ---------- 四季 / 钓期（游戏时钟：现实 5 分钟 = 游戏 1 天，28 天 = 1 季） ---------- */
     function mdNum(d) { return (d.getMonth() + 1) * 100 + d.getDate(); }
+    const REAL_DAY_MS = 5 * 60 * 1000;             // 每游戏天 = 现实 5 分钟
+    const GAME_SEASON_DAYS = 28;                   // 每季 28 游戏天
+    const GAME_EPOCH = new Date(2026, 0, 1, 0, 0, 0).getTime(); // 纪元：2026-01-01 定为春季第 1 天
+    const SEASON_KEYS = ["spring", "summer", "fall", "winter"];
+    // 各季钓期在游戏季内的开放区间（第 N ~ M 天；由原公历钓期按季节跨度比例折算到 28 天制）
+    const FISH_DAYS = { spring: [4, 25], summer: [5, 27], fall: [2, 26], winter: [7, 23] };
+
+    // 由某个时刻推算游戏日历：季节 key、季内第几天、本季剩余天、游戏年
+    function gameCal(date) {
+      const d = date || new Date();
+      const totalDays = Math.floor((d.getTime() - GAME_EPOCH) / REAL_DAY_MS);
+      const seasonIndex = ((Math.floor(totalDays / GAME_SEASON_DAYS) % 4) + 4) % 4;
+      const day = (((totalDays % GAME_SEASON_DAYS) + GAME_SEASON_DAYS) % GAME_SEASON_DAYS) + 1;
+      return {
+        key: SEASON_KEYS[seasonIndex],
+        day: day,
+        daysLeft: GAME_SEASON_DAYS - day,
+        year: Math.floor(totalDays / (GAME_SEASON_DAYS * 4)) + 1,
+        totalDays: totalDays
+      };
+    }
     function seasonNow(date) {
-      const d = date || new Date(), m = d.getMonth() + 1;
-      const key = (m >= 3 && m <= 5) ? "spring" : (m >= 6 && m <= 8) ? "summer"
-                : (m >= 9 && m <= 11) ? "fall" : "winter";
+      const key = gameCal(date).key;
       return SD.seasons.find(s => s.key === key) || SD.seasons[0];
     }
     function seasonLabel(key) {
@@ -284,47 +303,35 @@
       return s ? s.full : key;
     }
     function seasonWindow(s, date) {
-      const d = date || new Date(), y = d.getFullYear();
-      const startYear = (s.key === "winter" && d.getMonth() + 1 <= 2) ? y - 1 : y;
-      const start = new Date(startYear, s.start[0] - 1, s.start[1]);
-      let end;
-      if (s.key === "winter") {
-        const ey = startYear + 1;
-        const leap = (ey % 4 === 0 && ey % 100 !== 0) || ey % 400 === 0;
-        end = new Date(ey, 1, leap ? 29 : 28, 23, 59, 59, 999);
-      } else {
-        end = new Date(y, s.end[0] - 1, s.end[1], 23, 59, 59, 999);
-      }
-      const total = Math.max(1, Math.round((end - start) / 86400000));
-      const elapsed = Math.max(0, (d - start) / 86400000);
-      const day = Math.min(28, Math.max(1, Math.floor(elapsed / total * 28) + 1));
-      const daysLeft = Math.max(0, Math.ceil((end - d) / 86400000));
-      return { start: start, end: end, total: total, day: day, daysLeft: daysLeft };
+      const cal = gameCal(date);
+      // 兼容旧调用方读取 start/end：给出该游戏季起止时刻
+      const seasonStartMs = GAME_EPOCH + (cal.totalDays - (cal.day - 1)) * REAL_DAY_MS;
+      return {
+        start: new Date(seasonStartMs),
+        end: new Date(seasonStartMs + GAME_SEASON_DAYS * REAL_DAY_MS - 1),
+        total: GAME_SEASON_DAYS,
+        day: cal.day,
+        daysLeft: cal.daysLeft,
+        year: cal.year
+      };
     }
     function fishingOpenOn(s, date) {
-      const d = date || new Date();
-      const from = s.fish.from[0] * 100 + s.fish.from[1];
-      const to = s.fish.to[0] * 100 + s.fish.to[1];
-      const md = mdNum(d);
-      return from <= to ? (md >= from && md <= to) : (md >= from || md <= to);
+      const range = FISH_DAYS[s.key] || [1, GAME_SEASON_DAYS];
+      const day = gameCal(date).day;
+      return day >= range[0] && day <= range[1];
     }
     function fishingStatus(s, date) {
-      const d = date || new Date();
-      const open = fishingOpenOn(s, d);
-      let daysLeft = 0;
-      if (open) {
-        const wrap = s.fish.from[0] > s.fish.to[0];
-        const toYear = wrap && (d.getMonth() + 1 >= s.fish.from[0]) ? d.getFullYear() + 1 : d.getFullYear();
-        const toDate = new Date(toYear, s.fish.to[0] - 1, s.fish.to[1], 23, 59, 59, 999);
-        daysLeft = Math.max(0, Math.ceil((toDate - d) / 86400000));
-      }
+      const cal = gameCal(date);
+      const range = FISH_DAYS[s.key] || [1, GAME_SEASON_DAYS];
+      const open = cal.day >= range[0] && cal.day <= range[1];
+      const daysLeft = open ? Math.max(0, range[1] - cal.day) : 0;
       let next = "";
-      for (let i = 0; i < 370; i++) {
-        const t = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i);
-        const ts = seasonNow(t);
-        if (fishingOpenOn(ts, t)) {
-          next = (t.getMonth() + 1) + "月" + t.getDate() + "日 · " + ts.full + "钓期";
-          break;
+      if (!open) {
+        if (cal.day < range[0]) {
+          next = seasonLabel(s.key) + "第 " + range[0] + " 天";
+        } else {
+          const nk = SEASON_KEYS[(SEASON_KEYS.indexOf(s.key) + 1) % 4];
+          next = seasonLabel(nk) + "第 " + (FISH_DAYS[nk] || [1])[0] + " 天";
         }
       }
       return { open: open, label: s.fish.label, daysLeft: daysLeft, next: next };
@@ -2348,6 +2355,8 @@
       checkGreenhouseUnlock(true); // 社区中心已全收集时补发温室解锁
       regenEnergy();
       route();
+      // 游戏时钟心跳：记录上次的游戏天序号，跨天时刷新天数/当季种子/钓期
+      let lastGameDay = gameCal().totalDays;
       // 每秒刷新体力、倒计时、换季与各玩法状态
       setInterval(() => {
         regenEnergy();
@@ -2355,6 +2364,15 @@
         refreshFarmTimers();
         refreshGreenhouseTimers();
         refreshRanchTimers();
+        // 现实每 5 分钟 = 游戏 1 天：跨天时重绘随季节/日期变化的视图
+        const todayIdx = gameCal().totalDays;
+        if (todayIdx !== lastGameDay) {
+          lastGameDay = todayIdx;
+          renderHome();
+          if (isActive("farm")) renderFarm();
+          if (isActive("shop")) renderShop();
+          if (isActive("fishing") && fishPhase === "idle") updateFishing();
+        }
         if (syncSeasonChange()) { renderHome(); renderFarm(); renderShop(); }
         if (checkGreenhouseUnlock(true)) { renderHome(); if (isActive("greenhouse")) renderGreenhouse(); }
         if (fishPhase === "idle" && isActive("fishing")) updateFishing();
