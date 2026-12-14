@@ -46,7 +46,11 @@
         ["阿比盖尔", "👧", "villager", "鹈鹕镇少女，热爱矿物与冒险。", 13],
         ["塞巴斯蒂安", "🧔", "villager", "镇上的程序员，钟爱雨天。", 14],
         ["艾芙琳", "👵", "villager", "和蔼的祖母，擅长烘焙。", 15],
-        ["镇长刘易斯", "🧑‍🌾", "villager", "鹈鹕镇镇长，关心小镇发展。", 16]
+        ["镇长刘易斯", "🧑‍🌾", "villager", "鹈鹕镇镇长，关心小镇发展。", 16],
+        ["皮埃尔", "🧑‍💼", "villager", "皮埃尔的杂货店店主，当季种子与农产收购都找他。", 17],
+        ["威利", "🧔‍♂️", "villager", "沙滩上的老渔夫，懂鱼也懂海。", 18],
+        ["罗宾", "👩‍🔧", "villager", "木匠与工具匠，负责房屋扩建和工具升级。", 19],
+        ["克林特", "⚒️", "villager", "铁匠铺的主人，替你熔炼矿石、打造工具。", 20]
       ].forEach(a => add(a[0], a[1], a[2], a[3], a[4]));
       return list;
     })();
@@ -648,7 +652,7 @@
     /* ============================================================
      * 路由 + 首页（季节横幅 / 三大功能入口与状态 / 既有统计卡）
      * ============================================================ */
-    const PAGES = ["home", "farm", "fishing", "shop", "mining", "blacksmith", "greenhouse", "ranch", "codex", "villagers", "community", "bag", "settings"];
+    const PAGES = ["home", "map", "farm", "fishing", "shop", "mining", "blacksmith", "greenhouse", "ranch", "codex", "villagers", "community", "bag", "settings"];
     function go(page) {
       if (!PAGES.includes(page)) page = "home";
       location.hash = page;
@@ -664,6 +668,7 @@
         a.classList.toggle("active", a.dataset.page === active);
       });
       if (active === "home") renderHome();
+      if (active === "map" && window.StardewMap && typeof window.StardewMap.enter === "function") window.StardewMap.enter();
       if (active === "farm") renderFarm();
       if (active === "fishing") updateFishing();
       if (active === "shop") renderShop();
@@ -680,6 +685,7 @@
     window.addEventListener("hashchange", route);
 
     const MODULES = [
+      { page: "map", icon: "🗺️", name: "探索地图", desc: "在农场、小镇、沙滩、森林与矿洞间自由走动，对话、采集、开宝箱，发现隐藏事件。" },
       { page: "codex", icon: "📖", name: "物品图鉴", desc: "浏览全部作物、动物、鱼类与矿石的图鉴资料，点击查看详情。" },
       { page: "villagers", icon: "💗", name: "村民", desc: "与鹈鹕镇村民聊天、送礼提升好感度，别错过生日与节日。" },
       { page: "community", icon: "🏠", name: "社区中心", desc: "用背包物品完成收集包捐赠，复兴小镇。" },
@@ -1862,6 +1868,30 @@
         loved: ["crop"], liked: ["animal"], disliked: ["fish"],
         lines: ["镇上的事务真让人操心啊……", "今年收成不错，多亏了你这样的农夫。",
                 "我的秘密……咳，我是说，没什么。", "星露谷的火种，就靠你们年轻人了。"]
+      },
+      "皮埃尔": {
+        birthday: [3, 26],   // 星露谷 春26
+        loved: ["crop"], liked: ["food", "special"], disliked: ["ore"],
+        lines: ["种子、肥料、还有今天的特价——都在我的店里！", "收获的季节到了，多出来的作物记得拿来卖给我。",
+                "当季种子种下去收成才好，可别买错了。", "镇上的孩子都爱来我这儿，你也常来坐坐。"]
+      },
+      "威利": {
+        birthday: [6, 24],   // 星露谷 夏24
+        loved: ["fish"], liked: ["food", "ore"], disliked: ["crop"],
+        lines: ["海风一吹，我就知道今天能钓到大鱼。", "鱼竿升级以后，你能去更深的水域试试。",
+                "传说之鱼只在特定季节现身，耐心点，农夫。", "沙滩上捡到的贝壳，也能换几个钱。"]
+      },
+      "罗宾": {
+        birthday: [9, 21],   // 星露谷 秋21
+        loved: ["ore", "tool"], liked: ["crop"], disliked: ["fish"],
+        lines: ["房子想扩建？木材和石头备齐就来找我。", "工具升级可是件大事，我亲手给你打造。",
+                "森林里的树砍了，记得给我留点好木料。", "矿洞深处有好矿石，带回来我帮你看看成色。"]
+      },
+      "克林特": {
+        birthday: [12, 26],  // 星露谷 冬26
+        loved: ["ore", "tool"], liked: ["fish"], disliked: ["crop"],
+        lines: ["把矿石拿来吧，我帮你熔成结实的锭。", "铁匠铺的炉火，一年四季都没熄过。",
+                "你的镐子该保养了，下矿可别凑合。", "有些矿脉看着普通，里面可藏着宝石呢。"]
       }
     };
     const VILLAGER_DEFAULT = {
@@ -2341,6 +2371,50 @@
       setText("dataTip", "🔄 玩法进度已重置");
       setTimeout(() => setText("dataTip", ""), 2000);
     });
+
+    /* ============================================================
+     * 探索地图桥接 API：向地图模块提供主页玩法的受控入口。
+     * 地图模块仅通过这些方法与金币 / 仓库 / 体力 / 图鉴 / 提示交互，
+     * 从而实现解耦（地图脚本不依赖本文件的内部变量）。
+     * ============================================================ */
+    window.StardewGameBridge = {
+      toast: function (msg) { gameToast(msg); },
+      getSeason: function () { return seasonNow().key; },
+      spendEnergy: function (n) {
+        const ok = spendEnergy(n);
+        if (ok) { updateResourceBar(); saveGame(); }
+        return ok;
+      },
+      addItem: function (name, count, kind) {
+        const got = addHarvest(name, count, kind);
+        if (got > 0) { refreshLinked(); saveGame(); updateResourceBar(); }
+        return got;
+      },
+      addGold: function (n) {
+        game.gold = (Number(game.gold) || 0) + n;
+        updateResourceBar(); saveGame(); refreshLinked();
+      },
+      discoverItem: function (name, kind) {
+        if (!name) return;
+        addToBag(name, 1);
+        if (kind === "fish" || kind === "ore" || kind === "crop") addSpecies(kind, name);
+        saveGame(); refreshLinked();
+      },
+      talkTo: function (name) {
+        // 与村民页好感度联动：短对话记为一次交流（不改变礼物/周计数）
+        if (!name || !game.villagers) return;
+        const v = game.villagers[name] || { exp: 0, talkedOn: "", giftWeek: 0, gifts: 0, total: 0, lastLine: "" };
+        const today = dateKey();   // 与村民页共用同一日期格式，避免"今日已问候"状态错位
+        if (v.talkedOn !== today) {
+          v.exp = (Number(v.exp) || 0) + 1;
+          v.total = (Number(v.total) || 0) + 1;
+          v.talkedOn = today;
+          game.villagers[name] = v;
+          saveGame();
+        }
+      },
+      discover: function () { /* 区域发现由地图模块自身持久化，预留同步钩子 */ }
+    };
 
     // ===== 启动 =====
     (async function init() {

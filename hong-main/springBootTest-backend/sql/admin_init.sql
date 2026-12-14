@@ -52,6 +52,10 @@ FROM (
     UNION ALL SELECT '🧔', '塞巴斯蒂安', 'villager', '镇上的程序员，钟爱雨天。', 14
     UNION ALL SELECT '👵', '艾芙琳', 'villager', '和蔼的祖母，擅长烘焙。', 15
     UNION ALL SELECT '🧑‍🌾', '镇长刘易斯', 'villager', '鹈鹕镇镇长，关心小镇发展。', 16
+    UNION ALL SELECT '🧑‍💼', '皮埃尔', 'villager', '皮埃尔的杂货店店主，当季种子与农产收购都找他。', 17
+    UNION ALL SELECT '🧔‍♂️', '威利', 'villager', '沙滩上的老渔夫，懂鱼也懂海。', 18
+    UNION ALL SELECT '👩‍🔧', '罗宾', 'villager', '木匠与工具匠，负责房屋扩建和工具升级。', 19
+    UNION ALL SELECT '⚒️', '克林特', 'villager', '铁匠铺的主人，替你熔炼矿石、打造工具。', 20
 ) AS t
 WHERE NOT EXISTS (SELECT 1 FROM `item`);
 
@@ -190,7 +194,11 @@ INSERT INTO `tmp_codex_items` (`icon`, `name`, `cat`, `description`, `sort_order
   ('👧', '阿比盖尔', 'villager', '鹈鹕镇少女，热爱矿物与冒险。', 13),
   ('🧔', '塞巴斯蒂安', 'villager', '镇上的程序员，钟爱雨天。', 14),
   ('👵', '艾芙琳', 'villager', '和蔼的祖母，擅长烘焙。', 15),
-  ('🧑‍🌾', '镇长刘易斯', 'villager', '鹈鹕镇镇长，关心小镇发展。', 16);
+  ('🧑‍🌾', '镇长刘易斯', 'villager', '鹈鹕镇镇长，关心小镇发展。', 16),
+  ('🧑‍💼', '皮埃尔', 'villager', '皮埃尔的杂货店店主，当季种子与农产收购都找他。', 17),
+  ('🧔‍♂️', '威利', 'villager', '沙滩上的老渔夫，懂鱼也懂海。', 18),
+  ('👩‍🔧', '罗宾', 'villager', '木匠与工具匠，负责房屋扩建和工具升级。', 19),
+  ('⚒️', '克林特', 'villager', '铁匠铺的主人，替你熔炼矿石、打造工具。', 20);
 
 UPDATE `item` i
   JOIN `tmp_codex_items` t ON i.`name` = t.`name`
