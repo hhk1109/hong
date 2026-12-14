@@ -889,6 +889,139 @@
     .animal-card .ac-meta { font-size: 11px; color: var(--brown-soft); }
     .animal-card .ac-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
 
+    /* ===================== 探索地图 ===================== */
+    .map-layout {
+      max-width: 1100px; margin: 20px auto 40px; padding: 0 18px;
+      display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 18px;
+      align-items: start;
+    }
+    .map-panel {
+      background: linear-gradient(180deg, var(--parchment-2), var(--parchment-3));
+      border: 4px solid var(--gold-deep); border-radius: 14px; padding: 16px;
+      box-shadow: 0 6px 0 rgba(90,58,30,.22);
+    }
+    .map-head {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 12px;
+    }
+    .map-title {
+      font-family: "Press Start 2P", "Zpix", sans-serif; font-size: 12px; color: var(--green-dark);
+      text-shadow: 1px 1px 0 #fff8e8;
+    }
+    .map-depth { font-size: 11px; color: var(--gold-deep); background: #fff3cf; border: 2px solid var(--line); border-radius: 999px; padding: 3px 10px; }
+    .map-subtitle { font-family: "Zpix", sans-serif; font-size: 11px; color: #9a7a4a; text-shadow: none; margin-left: 6px; }
+    .map-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .map-tab {
+      font-family: inherit; font-size: 12px; cursor: pointer; padding: 7px 12px;
+      color: var(--brown); background: #fffdf6; border: 3px solid var(--line); border-radius: 8px;
+      box-shadow: 0 3px 0 rgba(90,58,30,.18); transition: all .12s steps(2);
+    }
+    .map-tab:hover { transform: translateY(-2px); border-color: var(--green-deep); }
+    .map-tab.active { background: var(--gold); border-color: var(--brown); color: var(--brown); box-shadow: inset 0 0 0 2px #fff8e8; }
+    .map-tab.unknown { opacity: .7; }
+    .map-stage {
+      position: relative; border: 4px solid var(--brown-2); border-radius: 10px; overflow: hidden;
+      background: var(--map-ground, #cfe89a); box-shadow: inset 0 0 0 3px rgba(255,255,255,.35);
+    }
+    #mapGrid {
+      --map-cols: 12; --map-ground: #cfe89a;
+      position: relative; display: grid; grid-template-columns: repeat(var(--map-cols), 1fr);
+      width: 100%; aspect-ratio: 12 / 9; image-rendering: pixelated;
+    }
+    .map-cell {
+      position: relative; display: grid; place-items: center; font-size: clamp(12px, 2.6vw, 24px);
+      border: 1px solid rgba(90,58,30,.10); cursor: default; user-select: none; line-height: 1;
+      background: transparent;
+    }
+    .map-cell.grass, .map-cell.spawn { background: var(--map-ground); }
+    .map-cell.grass2 { background: rgba(60,120,40,.10); }
+    .map-cell.path { background: #c9a86a; }
+    .map-cell.sand { background: #ecd9a0; }
+    .map-cell.water { background: #6fb4e0; }
+    .map-cell.tree, .map-cell.rock, .map-cell.mountain { background: rgba(60,50,30,.18); }
+    .map-cell.farm { background: #a9763f; }
+    .map-cell.wall, .map-cell.mountain { background: #8a6a4a; }
+    .map-cell.flower { background: rgba(255,150,180,.18); }
+    .map-tile-icon { opacity: .9; pointer-events: none; }
+    .map-entity {
+      position: relative; z-index: 2; cursor: pointer; pointer-events: auto;
+      filter: drop-shadow(0 2px 0 rgba(90,58,30,.35)); transition: transform .1s steps(2);
+      animation: mapFloat 1.6s ease-in-out infinite;
+    }
+    .map-entity:hover { transform: scale(1.22); }
+    .map-entity.portal { animation: none; }
+    .map-entity.gathered { opacity: .45; filter: grayscale(.6); animation: none; }
+    @keyframes mapFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+    .map-player {
+      position: absolute; z-index: 5; left: calc(var(--px) * (100% / var(--map-cols)));
+      top: calc(var(--py) * (100% / 9)); width: calc(100% / var(--map-cols)); height: calc(100% / 9);
+      display: grid; place-items: center; pointer-events: none;
+      transition: left .13s steps(3), top .13s steps(3);
+    }
+    .mp-body { font-size: clamp(15px, 3vw, 28px); filter: drop-shadow(0 2px 0 rgba(90,58,30,.5)); animation: mapHop .5s ease-in-out infinite; }
+    .map-player.facing-left .mp-body { transform: scaleX(-1); }
+    @keyframes mapHop { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    .map-dialog {
+      position: absolute; z-index: 8; left: 50%; bottom: 12px; transform: translate(-50%, 16px);
+      width: min(90%, 420px); background: #fffdf6; border: 3px solid var(--brown); border-radius: 10px;
+      padding: 12px 14px; text-align: center; box-shadow: 0 6px 0 rgba(90,58,30,.35);
+      opacity: 0; pointer-events: none; transition: all .2s steps(3);
+    }
+    .map-dialog.show { opacity: 1; transform: translate(-50%, 0); }
+    .map-dialog .md-face { font-size: 30px; line-height: 1; }
+    .map-dialog .md-name { font-size: 13px; font-weight: bold; color: var(--green-dark); margin: 4px 0; }
+    .map-dialog .md-text { font-size: 12px; color: var(--brown); line-height: 1.6; }
+    .map-toast {
+      position: absolute; z-index: 9; left: 50%; top: 10px; transform: translate(-50%, -10px);
+      background: var(--gold-2); border: 3px solid var(--brown); border-radius: 8px; padding: 6px 12px;
+      font-size: 12px; color: var(--brown); opacity: 0; pointer-events: none; transition: all .2s; white-space: nowrap;
+    }
+    .map-toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .map-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+    .map-btn {
+      font-family: inherit; font-size: 12px; cursor: pointer; padding: 9px 14px; color: #fff8e8;
+      background: var(--green-deep); border: 3px solid var(--brown); border-radius: 8px; box-shadow: 0 3px 0 var(--brown);
+    }
+    .map-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--brown); }
+    .map-btn.ghost { background: #8a6a3a; }
+    .map-here { margin-top: 10px; font-size: 12px; color: #9a7a4a; line-height: 1.6; min-height: 18px; }
+    .map-here b { color: var(--green-dark); }
+    .map-here kbd { background: #fff3cf; border: 2px solid var(--line); border-radius: 4px; padding: 1px 5px; font-size: 11px; }
+    .map-dpad { display: none; margin: 14px auto 0; width: 148px; }
+    .map-dpad .dpad-grid { display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 42px); gap: 4px; }
+    .map-dpad button {
+      font-family: inherit; font-size: 18px; cursor: pointer; color: var(--brown); background: #fff3cf;
+      border: 3px solid var(--gold-deep); border-radius: 8px; box-shadow: 0 3px 0 rgba(90,58,30,.3);
+    }
+    .map-dpad button:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(90,58,30,.3); }
+    .map-dpad .d-up { grid-column: 2; grid-row: 1; }
+    .map-dpad .d-left { grid-column: 1; grid-row: 2; }
+    .map-dpad .d-mid { grid-column: 2; grid-row: 2; display: grid; place-items: center; font-size: 11px; color: #9a7a4a; }
+    .map-dpad .d-right { grid-column: 3; grid-row: 2; }
+    .map-dpad .d-down { grid-column: 2; grid-row: 3; }
+    .map-side { display: flex; flex-direction: column; gap: 16px; }
+    .map-stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .map-stat {
+      background: #fffdf6; border: 3px solid var(--line); border-radius: 10px; padding: 10px 6px; text-align: center;
+    }
+    .map-stat .v { font-size: 20px; font-weight: bold; color: var(--green-dark); }
+    .map-stat .k { font-size: 10px; color: #9a7a4a; margin-top: 2px; }
+    .map-progress-wrap { margin-top: 10px; height: 12px; background: #ecd9a8; border: 2px solid var(--gold-deep); border-radius: 999px; overflow: hidden; }
+    .map-progress-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--green-light), var(--green-deep)); transition: width .4s steps(8); }
+    .map-sub-title { font-size: 12px; color: var(--green-dark); font-weight: bold; margin: 0 0 8px; }
+    .map-logs { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+    .map-log {
+      font-size: 11px; color: var(--brown); background: #fffdf6; border: 2px solid var(--line);
+      border-radius: 8px; padding: 7px 9px; line-height: 1.5;
+    }
+    .map-log span { margin-right: 4px; }
+    .map-log.empty { color: #b39b6e; text-align: center; }
+    .map-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 11px; color: var(--brown-soft); }
+    .map-guide { font-size: 11px; color: #9a7a4a; line-height: 1.8; }
+    @media (max-width: 860px) {
+      .map-layout { grid-template-columns: 1fr; }
+      .map-dpad { display: block; }
+    }
+
   </style>
 </head>
 <body>
@@ -899,6 +1032,7 @@
     <div class="brand"><span class="leaf">🌾</span> STARDEW 星露谷</div>
     <nav class="nav-links" id="navLinks">
       <a data-page="home" class="active">首页</a>
+      <a data-page="map">🗺️ 探索</a>
       <a data-page="farm">🌾 农场</a>
       <a data-page="fishing">🎣 钓鱼</a>
       <a data-page="shop">🛒 商店</a>
@@ -970,6 +1104,72 @@
       <div class="section-title">🧭 功能模块</div>
       <div class="section-sub">点击下方模块卡片，进入对应功能；各模块数据相互联动（详见文末说明）。</div>
       <div class="module-grid" id="moduleGrid"></div>
+    </section>
+
+    <!-- ============ 探索地图 ============ -->
+    <section id="page-map" class="page">
+      <div class="section-title">🗺️ 星露谷探索地图</div>
+      <div class="section-sub">在地图中走动，探索农场、小镇、沙滩、森林与矿洞。靠近发光的元素按「互动」即可对话、采集、开宝箱或触发场景事件；采集与战斗会联动你的体力与仓库。</div>
+
+      <div class="map-layout">
+        <!-- 主视图 -->
+        <div class="map-panel">
+          <div class="map-head">
+            <span class="map-title" id="mapRegionTitle">🌾 农场</span>
+            <span class="map-depth" id="mapDepth" style="display:none"></span>
+          </div>
+          <div class="map-tabs" id="mapRegionTabs"></div>
+
+          <div class="map-stage">
+            <div id="mapGrid"></div>
+            <div class="map-dialog" id="mapDialog"></div>
+            <div class="map-toast"></div>
+          </div>
+
+          <div class="map-controls">
+            <button class="map-btn" id="mapInteractBtn">✨ 互动</button>
+            <button class="map-btn ghost" id="mapResetBtn">🔄 重置探索</button>
+            <span class="map-guide">键盘：方向键 / WASD 移动，空格互动 · 也可点击相邻地块走动</span>
+          </div>
+          <div class="map-here" id="mapHereHint"></div>
+
+          <div class="map-dpad">
+            <div class="dpad-grid">
+              <button class="d-up" data-dir="0,-1" aria-label="向上">▲</button>
+              <button class="d-left" data-dir="-1,0" aria-label="向左">◀</button>
+              <div class="d-mid">移动</div>
+              <button class="d-right" data-dir="1,0" aria-label="向右">▶</button>
+              <button class="d-down" data-dir="0,1" aria-label="向下">▼</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 侧栏 -->
+        <aside class="map-side">
+          <div class="map-panel">
+            <p class="map-sub-title">📊 探索进度</p>
+            <div class="map-stat-grid">
+              <div class="map-stat"><div class="v" id="mapDiscovered">1 / 5</div><div class="k">已发现区域</div></div>
+              <div class="map-stat"><div class="v" id="mapSteps">0</div><div class="k">行走步数</div></div>
+              <div class="map-stat"><div class="v" id="mapEvents">0</div><div class="k">触发事件</div></div>
+            </div>
+            <div class="map-progress-wrap"><div class="map-progress-fill" id="mapProgressFill"></div></div>
+          </div>
+
+          <div class="map-panel">
+            <p class="map-sub-title">📜 探索日志</p>
+            <div class="map-logs" id="mapLogs"></div>
+          </div>
+
+          <div class="map-panel">
+            <p class="map-sub-title">🧭 图例</p>
+            <div class="map-legend">
+              <span>🧑‍🌾 你</span><span>🚪 传送门</span><span>👧 村民</span>
+              <span>✨ 可采集</span><span>🧰 宝箱</span><span>🌊 水面</span><span>🌳 障碍</span>
+            </div>
+          </div>
+        </aside>
+      </div>
     </section>
 
     <!-- ============ 物品图鉴 Codex ============ -->
@@ -1311,5 +1511,6 @@
   <script src="/assets/stardew-catalog.js?v=20261211a"></script>
   <script src="/assets/full_codex_catalog.js?v=20261211a"></script>
   <script src="/assets/stardew-game.js?v=20261211a"></script>
+  <script src="/assets/stardew-map.js?v=20261214a"></script>
 </body>
 </html>
